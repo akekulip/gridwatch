@@ -1,0 +1,42 @@
+# GridWatch ENHANCED ruleset - requires the per-value Modbus detection keywords from
+# Suricata PR #15977 (github.com/OISF/suricata/pull/15977). These match on decoded
+# Modbus field VALUES, not just the access type, so detection is precise instead of
+# broad. On a stock Suricata build these keywords are unknown and the rules will not
+# load - use gridwatch.rules there.
+#
+# The keywords below (modbus.func, modbus.write.address, modbus.write.value, etc.) are
+# the ones added in that PR. Syntax follows the PR's documentation; confirm exact keyword
+# names against the built binary with `suricata --list-keywords | grep modbus`.
+
+# Setpoint (holding register 1) written OUTSIDE the sanctioned 30-80% band.
+# A stock rule can only say "a holding register was written"; these keywords can say
+# "the setpoint was driven to an unsafe value", which is the actionable alert.
+alert modbus any any -> $MODBUS_SERVER 5020 ( \
+    msg:"GRIDWATCH Modbus setpoint driven above safe band (>80%)"; \
+    flow:to_server,established; \
+    modbus.func: 6; \
+    modbus.write.address: 1; \
+    modbus.write.value: >800; \
+    classtype:attempted-admin; \
+    reference:url,attack.mitre.org/techniques/T0836; \
+    sid:1000101; rev:1; )
+
+alert modbus any any -> $MODBUS_SERVER 5020 ( \
+    msg:"GRIDWATCH Modbus setpoint driven below safe band (<30%)"; \
+    flow:to_server,established; \
+    modbus.func: 6; \
+    modbus.write.address: 1; \
+    modbus.write.value: <300; \
+    classtype:attempted-admin; \
+    reference:url,attack.mitre.org/techniques/T0836; \
+    sid:1000102; rev:1; )
+
+# Direct write to the remote_lock coil (address 3) - the control-logic bypass.
+alert modbus any any -> $MODBUS_SERVER 5020 ( \
+    msg:"GRIDWATCH Modbus remote-lock bypass engaged (coil 3 written)"; \
+    flow:to_server,established; \
+    modbus.func: 5; \
+    modbus.write.address: 3; \
+    classtype:attempted-admin; \
+    reference:url,attack.mitre.org/techniques/T0831; \
+    sid:1000103; rev:1; )

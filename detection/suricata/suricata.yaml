@@ -1,0 +1,49 @@
+%YAML 1.1
+---
+# Minimal Suricata config for offline pcap analysis of the GridWatch lab.
+# The Modbus parser is bound to port 5020 (the lab PLC port) instead of the default 502.
+
+vars:
+  address-groups:
+    HOME_NET: "[127.0.0.1/32]"
+    MODBUS_CLIENT: "[127.0.0.1/32]"      # the legitimate HMI
+    MODBUS_ATTACKER: "[127.0.0.2/32]"    # the attacker workstation
+    MODBUS_SERVER: "[127.0.0.1/32]"      # the PLC
+  port-groups:
+    MODBUS_PORTS: "5020"
+
+default-rule-path: .
+rule-files:
+  - gridwatch.rules
+
+classification-file: classification.config
+reference-config-file: reference.config
+
+app-layer:
+  protocols:
+    modbus:
+      enabled: yes
+      detection-ports:
+        dp: 5020
+
+stream:
+  reassembly:
+    depth: 1mb
+
+outputs:
+  - fast:
+      enabled: yes
+      filename: fast.log
+  - eve-log:
+      enabled: yes
+      filetype: regular
+      filename: eve.json
+      types:
+        - alert
+        - anomaly
+
+logging:
+  default-log-level: error
+  outputs:
+    - console:
+        enabled: yes
