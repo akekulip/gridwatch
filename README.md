@@ -1,5 +1,7 @@
 # GridWatch — a simulated OT/ICS detection lab
 
+![GridWatch: a simulated Modbus process monitored by a network-detection layer](docs/assets/gridwatch-banner.png)
+
 GridWatch is a self-contained lab that simulates an industrial process, attacks it over
 Modbus, and detects the attacks with Suricata and Zeek — every alert mapped to
 MITRE ATT&CK for ICS. It runs end to end on a laptop with **no physical hardware and no
